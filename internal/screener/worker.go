@@ -16,7 +16,7 @@ func StartWorker(ctx context.Context, svc *Service, cache *Cache) {
 			slog.Error("screener scan failed", "err", err)
 			old, _ := cache.Get()
 			old.LastError = err.Error()
-			old.NextUpdateAt = time.Now().Add(UpdateInterval)
+			old.NextUpdateAt = nextAlignedRun(time.Now())
 			cache.Set(old)
 			return
 		}
@@ -31,16 +31,21 @@ func StartWorker(ctx context.Context, svc *Service, cache *Cache) {
 
 	runScan()
 
-	ticker := time.NewTicker(UpdateInterval)
-	defer ticker.Stop()
-
 	for {
+		next := nextAlignedRun(time.Now())
+		timer := time.NewTimer(time.Until(next))
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			slog.Info("screener worker stopping")
 			return
-		case <-ticker.C:
+		case <-timer.C:
 			runScan()
 		}
 	}
+}
+
+func nextAlignedRun(now time.Time) time.Time {
+	nextMin := (now.Minute()/15 + 1) * 15
+	return time.Date(now.Year(), now.Month(), now.Day(), now.Hour(), 0, 0, 0, now.Location()).Add(time.Duration(nextMin) * time.Minute)
 }

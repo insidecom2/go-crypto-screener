@@ -96,7 +96,7 @@ func (s *Service) Screen(ctx context.Context) (ScreenerPayload, error) {
 	now := time.Now()
 	return ScreenerPayload{
 		UpdatedAt:    now,
-		NextUpdateAt: now.Add(UpdateInterval),
+		NextUpdateAt: nextAlignedRun(now),
 		Timeframe:    timeframe,
 		BullishCount: len(bullishResults),
 		BearishCount: len(bearishResults),
